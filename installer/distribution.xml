@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Prism EQ @VERSION@</title>
+    <organization>com.deadgoldplugins</organization>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <options customize="allow" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <domains enable_localSystem="true"/>
+    <volume-check>
+        <allowed-os-versions><os-version min="10.13"/></allowed-os-versions>
+    </volume-check>
+
+    <choices-outline>
+        <line choice="au"/>
+        <line choice="vst3"/>
+        <line choice="app"/>
+    </choices-outline>
+
+    <choice id="au" title="Audio Unit (Logic Pro, GarageBand, Ableton Live, ...)"
+            description="Installs to /Library/Audio/Plug-Ins/Components">
+        <pkg-ref id="com.deadgoldplugins.prismeq.au"/>
+    </choice>
+    <choice id="vst3" title="VST3 (Ableton Live, Cubase, Studio One, Reaper, FL Studio, ...)"
+            description="Installs to /Library/Audio/Plug-Ins/VST3">
+        <pkg-ref id="com.deadgoldplugins.prismeq.vst3"/>
+    </choice>
+    <choice id="app" title="Standalone application"
+            description="Installs Prism EQ.app to /Applications">
+        <pkg-ref id="com.deadgoldplugins.prismeq.app"/>
+    </choice>
+
+    <pkg-ref id="com.deadgoldplugins.prismeq.au" version="@VERSION@">au.pkg</pkg-ref>
+    <pkg-ref id="com.deadgoldplugins.prismeq.vst3" version="@VERSION@">vst3.pkg</pkg-ref>
+    <pkg-ref id="com.deadgoldplugins.prismeq.app" version="@VERSION@">app.pkg</pkg-ref>
+</installer-gui-script>

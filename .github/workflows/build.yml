@@ -1,0 +1,64 @@
+name: Build Prism EQ
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    name: macOS Universal (AU / VST3 / Standalone + .pkg)
+    runs-on: macos-14            # Apple Silicon runner
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build, test and package
+        run: ./scripts/build-mac.sh --no-open
+        env:
+          # Optional: add these repository secrets to ship a signed + notarized installer.
+          DEV_ID_APP: ${{ secrets.DEV_ID_APP }}
+          DEV_ID_INSTALLER: ${{ secrets.DEV_ID_INSTALLER }}
+
+      - name: Validate Audio Unit (auval)
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "build-mac/PrismEQ_artefacts/Release/AU/Prism EQ.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -v aufx Prsm Dgld
+
+      - name: Validate VST3 + AU (pluginval)
+        run: |
+          curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pluginval.zip
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 7 --validate-in-process \
+            "build-mac/PrismEQ_artefacts/Release/VST3/Prism EQ.vst3"
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 7 --validate-in-process \
+            ~/Library/Audio/Plug-Ins/Components/"Prism EQ.component"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PrismEQ-macOS-installer
+          path: dist/*.pkg
+
+  windows:
+    name: Windows x64 (VST3 / Standalone)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+      - name: Build
+        run: cmake --build build --config Release --parallel --target PrismEQ_VST3 PrismEQ_Standalone PrismTests
+      - name: Test
+        run: build\PrismTests_artefacts\Release\PrismTests.exe
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path "build/PrismEQ_artefacts/Release/VST3/Prism EQ.vst3", "build/PrismEQ_artefacts/Release/Standalone/Prism EQ.exe" -DestinationPath "dist/PrismEQ-Windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PrismEQ-Windows
+          path: dist/*.zip
