@@ -334,6 +334,20 @@ void PrismProcessor::setStateInformation (const void* data, int size)
             uiHeight = tree.getProperty ("uiHeight", uiHeight);
             currentProgram = tree.getProperty ("program", 0);
             state.replaceState (tree);
+            // APVTS skips parameters whose stored value converts to the same plain value as the current
+            // one (e.g. a switch at raw 0.3 vs saved 0). Push every saved value explicitly so the
+            // restored state is exact.
+            for (auto* p : getParameters())
+                if (auto* rp = dynamic_cast<RangedAudioParameter*> (p))
+                {
+                    const auto child = tree.getChildWithProperty ("id", rp->paramID);
+                    if (child.isValid() && child.hasProperty ("value"))
+                    {
+                        const float norm = rp->convertTo0to1 ((float) child.getProperty ("value"));
+                        if (std::abs (rp->getValue() - norm) > 1.0e-6f)
+                            rp->setValueNotifyingHost (norm);
+                    }
+                }
         }
 }
 
