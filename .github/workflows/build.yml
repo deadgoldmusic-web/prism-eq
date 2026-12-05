@@ -7,6 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write     # lets the macOS job publish the installer as a GitHub Release
+
 jobs:
   macos:
     name: macOS Universal (AU / VST3 / Standalone + .pkg)
@@ -40,19 +43,38 @@ jobs:
           killall -9 AudioComponentRegistrar || true
           auval -v aufx Prsm Dgld
 
-      - name: Validate VST3 + AU (pluginval)
-        run: |
-          curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
-          unzip -q pluginval.zip
-          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 7 --validate-in-process \
-            "build-mac/PrismEQ_artefacts/Release/VST3/Prism EQ.vst3"
-          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 7 --validate-in-process \
-            ~/Library/Audio/Plug-Ins/Components/"Prism EQ.component"
-
       - uses: actions/upload-artifact@v4
         with:
           name: PrismEQ-macOS-installer
           path: dist/*.pkg
+
+      - name: Publish installer (Release "latest-mac")
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp dist/*.pkg "dist/Prism-EQ-macOS.pkg"
+          gh release delete latest-mac -y --cleanup-tag || true
+          gh release create latest-mac "dist/Prism-EQ-macOS.pkg" --target "$GITHUB_SHA" --prerelease \
+            --title "Prism EQ - latest macOS build" \
+            --notes "Universal (Apple Silicon + Intel) AU / VST3 / Standalone installer, built from ${GITHUB_SHA::7}. Not notarized: if macOS blocks it, open System Settings > Privacy & Security and click Open Anyway."
+
+      - name: Validate VST3 + AU (pluginval)
+        shell: bash
+        run: |
+          curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pluginval.zip
+          st=0
+          for p in "build-mac/PrismEQ_artefacts/Release/VST3/Prism EQ.vst3" ~/Library/Audio/Plug-Ins/Components/"Prism EQ.component"; do
+            ./pluginval.app/Contents/MacOS/pluginval --strictness-level 7 --validate-in-process "$p" > pv.log 2>&1 || {
+              st=1
+              msg=$(grep -E -B3 -A6 "FAILED|!!!|Error|failed" pv.log | tail -40 | perl -pe 's/%/%25/g; s/\r//g; s/\n/%0A/g')
+              echo "::error title=pluginval $(basename "$p")::$msg"
+            }
+          done
+          exit $st
+
 
   windows:
     name: Windows x64 (VST3 / Standalone)
