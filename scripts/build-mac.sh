@@ -10,7 +10,7 @@
 #   DEV_ID_APP="Developer ID Application: Your Name (TEAMID)"
 #   DEV_ID_INSTALLER="Developer ID Installer: Your Name (TEAMID)"
 #   NOTARY_PROFILE="notarytool-keychain-profile"   (xcrun notarytool store-credentials ...)
-set -euo pipefail
+set -Eeuo pipefail
 trap 'echo "error: build-mac.sh failed at line $LINENO: $BASH_COMMAND (exit $?)" >&2' ERR
 
 cd "$(dirname "$0")/.."
