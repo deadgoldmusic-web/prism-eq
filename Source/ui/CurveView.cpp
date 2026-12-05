@@ -284,7 +284,7 @@ void CurveView::tick()
         // long-term average of the input spectrum (time constant ~2 s), only while audio is playing
         double mean = 0;
         for (auto v : pre.display) mean += v;
-        mean /= jmax<size_t> (1, pre.display.size());
+        mean /= (double) std::max<size_t> (1, pre.display.size());
         if (ltPre.size() != pre.display.size()) { ltPre = pre.display; ltFrames = 0; }
         if (mean > -95.0 && ! (bool) ui ("anaFreeze", false))
         {
