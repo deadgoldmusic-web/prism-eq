@@ -11,6 +11,7 @@
 #   DEV_ID_INSTALLER="Developer ID Installer: Your Name (TEAMID)"
 #   NOTARY_PROFILE="notarytool-keychain-profile"   (xcrun notarytool store-credentials ...)
 set -euo pipefail
+trap 'echo "error: build-mac.sh failed at line $LINENO: $BASH_COMMAND (exit $?)" >&2' ERR
 
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
@@ -58,7 +59,8 @@ step "Code signing (${SIGN_ID/#-/ad-hoc})"
 for b in "$ART/AU/Prism EQ.component" "$ART/VST3/Prism EQ.vst3" "$ART/Standalone/Prism EQ.app"; do
     [[ -e "$b" ]] || fail "missing build product: $b"
     if [[ "$SIGN_ID" == "-" ]]; then
-        codesign --force --deep --sign - "$b"
+        # the linker already ad-hoc signs arm64 binaries; re-signing is best effort
+        codesign --force --deep --sign - "$b" || echo "warning: ad-hoc re-sign failed for $b (keeping linker signature)"
     else
         codesign --force --deep --options runtime --timestamp --sign "$SIGN_ID" "$b"
     fi

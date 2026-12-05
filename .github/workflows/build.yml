@@ -23,7 +23,7 @@ jobs:
           if [ $st -ne 0 ]; then
             # surface the failure as annotations (visible on the run page)
             grep -E "error:|Error |FAIL|not found|No such" build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
-            tail -15 build.log | while IFS= read -r l; do echo "::warning::$l"; done
+            tail -40 build.log | while IFS= read -r l; do echo "::warning::$l"; done
           fi
           exit $st
         env:
