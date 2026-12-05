@@ -79,7 +79,13 @@ ditto "$ART/Standalone/Prism EQ.app" "$STAGE/app/Prism EQ.app"
 component_pkg() {  # <stage dir> <id> <install location> <output>
     local plist="$BUILD/$(basename "$4" .pkg).plist"
     pkgbuild --analyze --root "$1" "$plist"
-    /usr/libexec/PlistBuddy -c "Set :0:BundleIsRelocatable false" "$plist"
+    # mark every bundle entry non-relocatable (Delete+Add works whether or not the key exists)
+    local i=0
+    while /usr/libexec/PlistBuddy -c "Print :$i" "$plist" >/dev/null 2>&1; do
+        /usr/libexec/PlistBuddy -c "Delete :$i:BundleIsRelocatable" "$plist" >/dev/null 2>&1 || true
+        /usr/libexec/PlistBuddy -c "Add :$i:BundleIsRelocatable bool false" "$plist"
+        i=$((i + 1))
+    done
     pkgbuild --root "$1" --component-plist "$plist" --identifier "$2" --version "$VERSION" \
              --install-location "$3" "$4"
 }
