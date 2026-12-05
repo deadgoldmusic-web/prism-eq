@@ -96,3 +96,14 @@ jobs:
         with:
           name: PrismEQ-Windows
           path: dist/*.zip
+
+      - name: Publish (Release "latest-windows")
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest-windows -y --cleanup-tag || true
+          gh release create latest-windows "dist/PrismEQ-Windows-x64.zip" --target "$GITHUB_SHA" --prerelease \
+            --title "Prism EQ - latest Windows build" \
+            --notes "Windows x64 VST3 + Standalone, built from ${GITHUB_SHA::7}. Unzip, copy 'Prism EQ.vst3' to C:\\Program Files\\Common Files\\VST3, then rescan plug-ins in your DAW."
