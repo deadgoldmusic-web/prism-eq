@@ -56,7 +56,7 @@ If Live doesn't pass the track name, load the One-Stop preset from the preset me
 
 It builds a Universal (arm64 + x86_64) AU, VST3 and Standalone, runs the tests, and opens `dist/Prism EQ <version> (macOS).pkg`. Click through the installer.
 
-**Option B: GitHub.** Push the repo to GitHub. The workflow in `.github/workflows/build.yml` builds the `.pkg` on macOS 14, runs `auval` and `pluginval`, and uploads the installer as a download.
+**Option B: GitHub.** Push the repo to GitHub. The workflow in `.github/workflows/build.yml` builds the `.pkg` on macOS, runs `auval` and `pluginval`, and uploads the installer as a download.
 
 - An unsigned pkg needs **System Settings → Privacy & Security → Open Anyway**.
 - A Developer ID certificate removes that step: set `DEV_ID_APP`, `DEV_ID_INSTALLER` and `NOTARY_PROFILE` for `scripts/build-mac.sh`.

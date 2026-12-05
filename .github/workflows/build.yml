@@ -15,7 +15,17 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build, test and package
-        run: ./scripts/build-mac.sh --no-open
+        shell: bash
+        run: |
+          set +e
+          ./scripts/build-mac.sh --no-open 2>&1 | tee build.log
+          st=${PIPESTATUS[0]}
+          if [ $st -ne 0 ]; then
+            # surface the failure as annotations (visible on the run page)
+            grep -E "error:|Error |FAIL|not found|No such" build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+            tail -15 build.log | while IFS= read -r l; do echo "::warning::$l"; done
+          fi
+          exit $st
         env:
           # Optional: add these repository secrets to ship a signed + notarized installer.
           DEV_ID_APP: ${{ secrets.DEV_ID_APP }}
